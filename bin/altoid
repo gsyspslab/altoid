@@ -8,6 +8,31 @@ if ! command -v mvn >/dev/null 2>&1; then
   exit 1
 fi
 
+resolve_config() {
+  local arg="${1:-}"
+  if [[ -z "$arg" && -n "${ALTOID_ENV:-}" ]]; then
+    arg="$ALTOID_ENV"
+  fi
+  if [[ -z "$arg" ]]; then
+    echo "config/altoid.yaml"
+    return 0
+  fi
+  if [[ -f "$arg" ]]; then
+    echo "$arg"
+    return 0
+  fi
+  local env_file="config/altoid-${arg}.yaml"
+  if [[ -f "$env_file" ]]; then
+    echo "$env_file"
+    return 0
+  fi
+  echo "altoid: unknown config or environment '${arg}' (expected a file path or name like dev, lab)" >&2
+  exit 1
+}
+
+CONFIG="$(resolve_config "${1:-}")"
+export ALTOID_CONFIG="$CONFIG"
+
 mvn -q -DskipTests compile dependency:copy-dependencies
 
 CP="$ROOT/target/classes"
@@ -18,5 +43,5 @@ for j in "$ROOT"/target/dependency/*.jar; do
   CP="$CP:$j"
 done
 
-CONFIG="${1:-config/altoid.yaml}"
+echo "Using config: $CONFIG" >&2
 exec java -cp "$CP" com.altoid.AltoidMain "$CONFIG"

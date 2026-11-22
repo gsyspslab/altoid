@@ -25,6 +25,10 @@ public final class AltoidMain {
     public static void main(String[] args) throws Exception {
         Path configPath = Path.of(args.length > 0 ? args[0] : "config/altoid.yaml");
         MonitorConfig config = ConfigLoader.load(configPath);
+        String envLabel = config.monitor.environment != null && !config.monitor.environment.isBlank()
+                ? config.monitor.environment
+                : "default";
+        LOG.info("Environment: {} (config {}, db {})", envLabel, configPath, config.databasePath());
         String password = ConfigLoader.resolvePassword(config);
         if (config.monitor.configServer.enabled && password.isEmpty()) {
             LOG.warn("No Configuration Server password set (ALTOID_CS_PASSWORD). SDK connection may fail.");
@@ -81,7 +85,10 @@ public final class AltoidMain {
                     }
                 }));
                 web.start();
-                ActivityLog.get().append("info", "altoid started — UI at " + web.url(config.monitor.http));
+                ActivityLog.get().append(
+                        "info",
+                        "altoid started [" + envLabel + "] — UI at " + web.url(config.monitor.http)
+                                + " (db " + config.databasePath() + ")");
                 LOG.info("altoid UI at {}", web.url(config.monitor.http));
                 LOG.info("Press Ctrl-C to stop.");
                 web.join();

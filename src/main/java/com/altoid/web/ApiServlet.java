@@ -17,16 +17,23 @@ public final class ApiServlet extends HttpServlet {
     private final String defaultTheme;
     private final MonitorConfig.SnapshotConfig snapshotConfig;
     private final SdkChangeListener sdk;
+    private final String environment;
+    private final String databasePath;
+    private final String configServerEndpoint;
 
     public ApiServlet(
             ChangeStore store,
-            MonitorConfig.UiConfig ui,
-            MonitorConfig.SnapshotConfig snapshot,
+            MonitorConfig config,
             SdkChangeListener sdk) {
         this.store = store;
-        this.defaultTheme = MonitorConfig.UiConfig.normalizeTheme(ui.defaultTheme);
-        this.snapshotConfig = snapshot;
+        this.defaultTheme = MonitorConfig.UiConfig.normalizeTheme(config.monitor.ui.defaultTheme);
+        this.snapshotConfig = config.monitor.snapshot;
         this.sdk = sdk;
+        this.environment = config.monitor.environment != null ? config.monitor.environment : "default";
+        this.databasePath = config.databasePath().toString();
+        String host = config.monitor.configServer.primary.host;
+        int port = config.monitor.configServer.primary.port;
+        this.configServerEndpoint = host + ":" + port;
     }
 
     @Override
@@ -117,6 +124,9 @@ public final class ApiServlet extends HttpServlet {
                 snap.sdkDisconnected = true;
             }
         }
+        snap.environment = environment;
+        snap.databasePath = databasePath;
+        snap.configServerEndpoint = configServerEndpoint;
         writeJson(resp, JsonMapper.MAPPER.writeValueAsString(snap));
     }
 

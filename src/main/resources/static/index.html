@@ -24,7 +24,7 @@
   <header class="topbar">
     <div class="brand">
       <h1>altoid</h1>
-      <p class="subtitle">Configuration Change Monitor</p>
+      <p class="subtitle">Configuration Change Monitor <span id="envBadge" class="env-badge hidden" title="Active environment"></span></p>
     </div>
     <label class="theme-toggle" title="Light / dark mode">
       <input type="checkbox" id="themeSwitch" aria-label="Dark mode"/>
@@ -55,8 +55,8 @@
     <span id="auditImportMsg" class="audit-import-msg" aria-live="polite"></span>
   </section>
 
-  <main class="layout">
-    <div class="panel list-panel">
+  <main class="layout" id="mainLayout" style="--split-list-pct: 55%">
+    <div class="panel list-panel split-pane split-pane-list">
       <table class="changes-table">
         <thead>
           <tr>
@@ -73,7 +73,18 @@
       </table>
       <button type="button" id="loadMore" class="load-more hidden">Load more</button>
     </div>
-    <aside class="panel detail-panel" id="detailPanel">
+    <div
+      id="splitResizer"
+      class="split-resizer"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize list and detail panels"
+      aria-valuemin="25"
+      aria-valuemax="75"
+      aria-valuenow="55"
+      tabindex="0"
+    ></div>
+    <aside class="panel detail-panel split-pane split-pane-detail" id="detailPanel">
       <p class="placeholder">Select a change to view details.</p>
     </aside>
   </main>

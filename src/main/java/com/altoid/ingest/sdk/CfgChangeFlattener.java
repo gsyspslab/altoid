@@ -1,5 +1,8 @@
 package com.altoid.ingest.sdk;
 
+import com.genesyslab.platform.applicationblocks.com.CfgBase;
+import com.genesyslab.platform.applicationblocks.com.CfgDelta;
+import com.genesyslab.platform.applicationblocks.com.CfgObject;
 import com.genesyslab.platform.applicationblocks.com.ICfgDelta;
 import com.genesyslab.platform.applicationblocks.com.objects.CfgObjectID;
 import com.genesyslab.platform.commons.collections.KeyValueCollection;
@@ -46,12 +49,19 @@ public final class CfgChangeFlattener {
             return Collections.emptyMap();
         }
         Map<String, String> map = new HashMap<>();
+        boolean deltaObject = isDeltaObject(delta);
         for (Method method : delta.getClass().getMethods()) {
             String getter = method.getName();
             if (!getter.startsWith("get") || SKIP_GETTERS.contains(getter) || method.getParameterCount() > 0) {
                 continue;
             }
             if (getter.startsWith("retrieve")) {
+                continue;
+            }
+            boolean slice = getter.contains("Added")
+                    || getter.contains("Deleted")
+                    || getter.contains("Changed");
+            if (deltaObject && !slice && isFrameworkDeclaredGetter(method)) {
                 continue;
             }
             Object value;
@@ -64,23 +74,57 @@ public final class CfgChangeFlattener {
                 continue;
             }
             if (value instanceof KeyValueCollection) {
+                if (deltaObject && !slice) {
+                    continue;
+                }
                 handleKvDeltaGetter(getter, (KeyValueCollection) value, map);
                 continue;
             }
             if (value instanceof Collection) {
+                if (deltaObject && !slice) {
+                    continue;
+                }
                 String path = decapitalize(getter.substring(3));
                 if (isDbidCollection(getter)) {
                     map.put(simplifyPath(path), formatDbidCollection((Collection<?>) value));
                 }
                 continue;
             }
+            if (deltaObject && !slice && isFrameworkDeclaredGetter(method)) {
+                continue;
+            }
             String path = simplifyPath(decapitalize(getter.substring(3)));
-            if (shouldSkipPath(path)) {
+            if (shouldSkipPath(path) || isSpuriousDeltaScalar(path, value)) {
                 continue;
             }
             map.put(path, CfgObjectSupport.rawString(value));
         }
         return map;
+    }
+
+  private static boolean isFrameworkDeclaredGetter(Method method) {
+        Class<?> declaring = method.getDeclaringClass();
+        return declaring == CfgObject.class
+                || declaring == CfgDelta.class
+                || declaring == CfgBase.class
+                || declaring.getName().endsWith(".CfgObject")
+                || declaring.getName().endsWith(".CfgDelta")
+                || declaring.getName().endsWith(".CfgBase");
+    }
+
+    /** Genesys often leaves {@code folderId=0} on sparse update deltas when the folder did not change. */
+    private static boolean isSpuriousDeltaScalar(String path, Object value) {
+        if (path == null) {
+            return false;
+        }
+        String p = path.toLowerCase(Locale.ROOT);
+        if (!p.equals("folderid") && !p.equals("folder")) {
+            return false;
+        }
+        if (value instanceof Number) {
+            return ((Number) value).intValue() == 0;
+        }
+        return "0".equals(String.valueOf(value));
     }
 
     /** Full object state for prior-value cache (flattened options, no COM internals). */

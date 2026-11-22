@@ -158,6 +158,16 @@ public final class SdkChangeListener implements AutoCloseable {
                     nameResolver.register(current);
                     objectName = firstNonEmpty(CfgObjectSupport.extractName(current), objectName);
                     newProperties = CfgChangeFlattener.extractSnapshot(current);
+                    Map<String, String> acl = CfgAclSupport.readFlattenedAcl(current, nameResolver);
+                    newProperties.putAll(acl);
+                    if (op != ChangeOperation.CREATE) {
+                        changes.addAll(CfgAclSupport.diffPermissions(priorProperties, acl, nameResolver));
+                    } else if (!acl.isEmpty()) {
+                        for (Map.Entry<String, String> ace : acl.entrySet()) {
+                            changes.add(new ChangeEventRecord.PropertyChange(
+                                    ace.getKey(), null, ace.getValue()));
+                        }
+                    }
                 } else if (CfgChangeFlattener.isDeltaObject(payload)) {
                     newProperties = mergeProperties(priorProperties, CfgChangeFlattener.extractDeltaChanges(payload));
                 } else {
@@ -165,6 +175,12 @@ public final class SdkChangeListener implements AutoCloseable {
                 }
                 cache.put(new ObjectCache.CachedObject(objectType, objectDbid, objectName, newProperties));
                 persistSnapshot(objectType, objectDbid, objectName, newProperties);
+            }
+
+            changes = dedupePropertyChanges(changes);
+            if (op == ChangeOperation.UPDATE && changes.isEmpty()) {
+                LOG.trace("Skipping empty SDK update for {}:{}", objectType, objectDbid);
+                return;
             }
 
             ChangeEventRecord record = ChangeEventRecord.provisionalSdk(
@@ -245,6 +261,20 @@ public final class SdkChangeListener implements AutoCloseable {
         } catch (Exception e) {
             LOG.debug("Snapshot persist failed", e);
         }
+    }
+
+    private static List<ChangeEventRecord.PropertyChange> dedupePropertyChanges(
+            List<ChangeEventRecord.PropertyChange> input) {
+        if (input == null || input.isEmpty()) {
+            return List.of();
+        }
+        java.util.LinkedHashMap<String, ChangeEventRecord.PropertyChange> byPath = new java.util.LinkedHashMap<>();
+        for (ChangeEventRecord.PropertyChange c : input) {
+            if (c.path != null) {
+                byPath.put(c.path, c);
+            }
+        }
+        return new java.util.ArrayList<>(byPath.values());
     }
 
     private static String firstNonEmpty(String a, String b) {

@@ -651,6 +651,9 @@ public final class ChangeStore implements AutoCloseable {
     public static final class StatusSnapshot {
         public List<SourceStatus> sources = new ArrayList<>();
         public boolean sdkDisconnected;
+        public String environment;
+        public String databasePath;
+        public String configServerEndpoint;
     }
 
     public static final class SourceStatus {

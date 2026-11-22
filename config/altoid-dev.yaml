@@ -1,0 +1,43 @@
+# Development / default lab Configuration Server
+environment: dev
+
+monitor:
+  configServer:
+    enabled: true
+    primary:
+      host: 192.168.2.194
+      port: 4050
+    backup: null
+    clientName: default
+    clientAppType: CFGSCE
+    user: default
+    tls: false
+    trackedTypes: ALL
+  http:
+    # 127.0.0.1 = local only; 0.0.0.0 = listen on all network interfaces (remote UI access)
+    host: 127.0.0.1
+    port: 8080
+  ui:
+    defaultTheme: dark
+  database:
+    path: data/dev/altoid.db
+  reconcile:
+    matchToleranceSeconds: 10
+    graceMinutes: 15
+    backfillOverlapMinutes: 5
+  csTimeZone: UTC
+  snapshot:
+    enabled: false
+    onStartup: false
+  retentionDays: 400
+  masking:
+    keyPatterns:
+      - password
+      - passwd
+      - secret
+      - token
+      - key
+  auditXml:
+    enabled: true
+    dropDir: data/dev/audit
+    pollSeconds: 60

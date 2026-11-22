@@ -14,7 +14,8 @@ Not implemented or only stubbed vs the full spec: scheduled backfill jobs, CSV e
 ## Quick reference (developer)
 
 - Entry point: `com.altoid.AltoidMain`
-- Config: `config/altoid.yaml`; CS password: `ALTOID_CS_PASSWORD`
+- Config: per-environment files `config/altoid-<env>.yaml` (see `config/README.md`); CS password: `ALTOID_CS_PASSWORD`
+- Launcher: `./bin/altoid dev` → `config/altoid-dev.yaml`, data under `data/dev/`
 - Launcher: `./bin/altoid` (Maven compile + classpath over `libs/java-platform-sdk/lib` and Maven dependencies)
 - Schema: `src/main/resources/schema.sql`, applied on DB open
 
@@ -31,6 +32,8 @@ Not implemented or only stubbed vs the full spec: scheduled backfill jobs, CSV e
 
 - SDK notifications do not include the human operator; user fields are filled when audit rows merge.
 - `DeltaChangeExtractor` / `CfgChangeFlattener` build readable paths; prior values improve after cache or snapshot exists for an object.
+- **Deltas:** `extractDeltaChanges` only trusts `getAdded*` / `getDeleted*` / `getChanged*` slices plus scalars declared on the concrete delta type (not inherited `CfgObject` getters like `folderId`). Spurious `folderId` 0↔DBID pairs are dropped in `DeltaChangeExtractor`.
+- **Permissions (live):** after each successful `retrieveObject` on create/update, `CfgAclSupport` calls `retrieveACL()`, diffs ACE `accessMask` values against cached `permissions/<type>/<dbid>` keys, and stores the new ACL in the object cache/snapshot.
 - `ObjectNameResolver` improves display names for DBIDs.
 
 ## Reconciliation

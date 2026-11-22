@@ -35,6 +35,19 @@
   async function fetchStatus() {
     const res = await fetch(API + "/status");
     const data = await res.json();
+    const envBadge = document.getElementById("envBadge");
+    if (envBadge && data.environment) {
+      const tip = [
+        "Environment: " + data.environment,
+        data.configServerEndpoint ? "Configuration Server: " + data.configServerEndpoint : "",
+        data.databasePath ? "Database: " + data.databasePath : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+      envBadge.textContent = data.environment;
+      envBadge.title = tip;
+      envBadge.classList.remove("hidden");
+    }
     const banner = document.getElementById("statusBanner");
     if (data.sdkDisconnected) {
       banner.textContent =
@@ -96,16 +109,16 @@
       if (isNoisePath(c.path)) {
         continue;
       }
+      const propLabel = labelPath(c.path);
+      const propTitle = propLabel + (c.path && c.path !== propLabel ? " (" + c.path + ")" : "");
+      const oldPlain = plainValue(c.oldValue, false);
+      const newPlain = plainValue(c.newValue, true);
       rows +=
-        "<tr><td class=\"prop-path\" title=\"" +
-        esc(c.path) +
-        "\">" +
-        esc(labelPath(c.path)) +
-        "</td><td class=\"prop-value\">" +
-        formatPrevCell(c.oldValue) +
-        "</td><td class=\"prop-value\">" +
-        esc(c.newValue ?? "—") +
-        "</td></tr>";
+        "<tr>" +
+        propTableCell("prop-path", propTitle, esc(propLabel)) +
+        propTableCell("prop-value", oldPlain, formatValueCell(c.oldValue)) +
+        propTableCell("prop-value", newPlain, formatValueCell(c.newValue, true)) +
+        "</tr>";
     }
     const dbidLine =
       ev.objectDbid != null
@@ -132,9 +145,11 @@
       "</dd>" +
       "</dl>" +
       (rows
-        ? "<table class=\"prop-table\"><thead><tr><th>Property</th><th>Previous</th><th>New</th></tr></thead>"
-        : "<p class=\"placeholder\">No property-level differences were captured for this event.</p>") +
-      (rows ? "<tbody>" + rows + "</tbody></table>" : "");
+        ? "<div class=\"prop-table-wrap\"><table class=\"prop-table\"><thead><tr><th>Property</th><th>Previous</th><th>New</th></tr></thead><tbody>" +
+          rows +
+          "</tbody></table></div>"
+        : "<p class=\"placeholder\">No property-level differences were captured for this event.</p>");
+    applyPropTableOverflowHints(panel);
   }
 
   function selectRow(tr, id) {
@@ -157,6 +172,48 @@
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function escAttr(s) {
+    if (s == null) return "";
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;");
+  }
+
+  function plainValue(value, isNew) {
+    if (value == null || value === "") {
+      return isNew ? "—" : "Not recorded";
+    }
+    return String(value);
+  }
+
+  function propTableCell(className, plainText, innerHtml) {
+    const full = plainText != null ? String(plainText) : "";
+    return (
+      "<td class=\"" +
+      className +
+      '" data-full-text="' +
+      escAttr(full) +
+      '">' +
+      (innerHtml != null ? innerHtml : esc(full)) +
+      "</td>"
+    );
+  }
+
+  function applyPropTableOverflowHints(root) {
+    if (!root) return;
+    root.querySelectorAll(".prop-table td[data-full-text]").forEach((td) => {
+      const full = td.getAttribute("data-full-text") || "";
+      td.classList.remove("is-truncated");
+      td.removeAttribute("title");
+      if (!full) return;
+      if (td.scrollWidth > td.clientWidth + 1) {
+        td.classList.add("is-truncated");
+        td.setAttribute("title", full);
+      }
+    });
   }
 
   function displayObjectName(row) {
@@ -196,6 +253,14 @@
     if (!path) {
       return "—";
     }
+    if (path.startsWith("permissions/")) {
+      const parts = path.slice("permissions/".length).split("/");
+      if (parts.length >= 2) {
+        const type = parts[0].replace(/([A-Z])/g, " $1").trim();
+        const dbid = parts[1];
+        return "Permission — " + type + " (account DBID " + dbid + ")";
+      }
+    }
     if (path.startsWith("options/")) {
       return path
         .slice(8)
@@ -223,6 +288,16 @@
       return "<span class=\"prev-unknown\" title=\"No prior snapshot — change this object again after the monitor has seen it once for before/after values.\">Not recorded</span>";
     }
     return esc(oldValue);
+  }
+
+  function formatValueCell(value, isNew) {
+    if (value == null || value === "") {
+      if (isNew) {
+        return "—";
+      }
+      return formatPrevCell(value);
+    }
+    return esc(value);
   }
 
   function isNoisePath(path) {
@@ -351,6 +426,111 @@
       /* ignore transient poll errors */
     }
   }
+
+  (function initSplitResizer() {
+    const layout = document.getElementById("mainLayout");
+    const resizer = document.getElementById("splitResizer");
+    if (!layout || !resizer) {
+      return;
+    }
+
+    const SPLIT_KEY = "altoid-split-list-pct";
+    const MIN = 25;
+    const MAX = 75;
+
+    function readStoredPct() {
+      try {
+        const v = parseFloat(localStorage.getItem(SPLIT_KEY));
+        if (!Number.isNaN(v) && v >= MIN && v <= MAX) {
+          return v;
+        }
+      } catch (e) { /* ignore */ }
+      return null;
+    }
+
+    function setSplitPct(pct) {
+      const clamped = Math.min(MAX, Math.max(MIN, pct));
+      layout.style.setProperty("--split-list-pct", clamped + "%");
+      resizer.setAttribute("aria-valuenow", String(Math.round(clamped)));
+      try {
+        localStorage.setItem(SPLIT_KEY, String(clamped));
+      } catch (e) { /* ignore */ }
+      const panel = document.getElementById("detailPanel");
+      if (panel) {
+        applyPropTableOverflowHints(panel);
+      }
+    }
+
+    const stored = readStoredPct();
+    if (stored != null) {
+      setSplitPct(stored);
+    }
+
+    function pctFromPointer(clientX) {
+      const rect = layout.getBoundingClientRect();
+      const x = clientX - rect.left;
+      return (x / rect.width) * 100;
+    }
+
+    let dragging = false;
+
+    function endDrag() {
+      if (!dragging) {
+        return;
+      }
+      dragging = false;
+      resizer.classList.remove("is-dragging");
+      document.body.classList.remove("layout-split-active");
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", endDrag);
+      window.removeEventListener("pointercancel", endDrag);
+    }
+
+    function onPointerMove(e) {
+      if (!dragging) {
+        return;
+      }
+      setSplitPct(pctFromPointer(e.clientX));
+    }
+
+    resizer.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) {
+        return;
+      }
+      dragging = true;
+      resizer.classList.add("is-dragging");
+      document.body.classList.add("layout-split-active");
+      resizer.setPointerCapture(e.pointerId);
+      window.addEventListener("pointermove", onPointerMove);
+      window.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointercancel", endDrag);
+      e.preventDefault();
+    });
+
+    resizer.addEventListener("keydown", (e) => {
+      let cur = parseFloat(layout.style.getPropertyValue("--split-list-pct")) || 55;
+      if (e.key === "ArrowLeft") {
+        setSplitPct(cur - 2);
+        e.preventDefault();
+      } else if (e.key === "ArrowRight") {
+        setSplitPct(cur + 2);
+        e.preventDefault();
+      } else if (e.key === "Home") {
+        setSplitPct(MIN);
+        e.preventDefault();
+      } else if (e.key === "End") {
+        setSplitPct(MAX);
+        e.preventDefault();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      const panel = document.getElementById("detailPanel");
+      if (panel) {
+        applyPropTableOverflowHints(panel);
+      }
+    });
+  })();
 
   cursor = null;
   loadChanges(false);

@@ -20,7 +20,15 @@ The `./bin/altoid` script adds every JAR in that directory to the classpath.
 
 ## Configure
 
-1. Edit `config/altoid.yaml` for your environment: Configuration Server host/port, HTTP bind address, database path, audit drop folder, UI default theme, and related settings.
+Use one YAML file **per Genesys environment** so SQLite history and audit imports are not mixed. See [config/README.md](config/README.md).
+
+| Config file | Data directory | Typical use |
+|-------------|----------------|-------------|
+| `config/altoid-dev.yaml` | `data/dev/` | Development CS |
+| `config/altoid-lab.yaml` | `data/lab/` | Second lab (HTTP port 8081) |
+| `config/altoid.yaml` | `data/` | Default when no env name is passed |
+
+1. Copy or edit the file for your target environment: Configuration Server host/port, HTTP bind address, database path, audit drop folder, UI default theme, and `environment:` label.
 2. Set the Configuration Server password via environment variable (not stored in the YAML file by default):
 
    ```bash
@@ -37,17 +45,37 @@ From the repository root:
 ./bin/altoid
 ```
 
-Optionally pass a different config path:
+Pass an **environment name** (maps to `config/altoid-<name>.yaml`), a config path, or set `ALTOID_ENV`:
 
 ```bash
-./bin/altoid /path/to/altoid.yaml
+./bin/altoid dev
+./bin/altoid lab
+./bin/altoid config/altoid-lab.yaml
+export ALTOID_ENV=dev && ./bin/altoid
 ```
+
+Run **multiple environments at once** by starting two processes with different config files and **different** `monitor.http.port` values (for example `8080` and `8081`).
 
 Stop with **Ctrl-C**.
 
-Open the UI at the host and port from config (default [http://127.0.0.1:8080/](http://127.0.0.1:8080/)).
+Open the UI at the host and port from config (default [http://127.0.0.1:8080/](http://127.0.0.1:8080/) when bound locally).
 
 The launcher compiles the project (`mvn compile`) and starts the embedded HTTP server, SDK listener (if enabled), and audit directory poller (if enabled).
+
+### Remote access (listen on all interfaces)
+
+In your environment config, set:
+
+```yaml
+monitor:
+  http:
+    host: 0.0.0.0
+    port: 8080
+```
+
+Jetty will accept connections on **every network interface** on that host. Browsers on other machines should use the server’s **IP or hostname** (for example `http://192.168.1.10:8080/`), not `0.0.0.0`.
+
+There is **no built-in authentication** on the UI or API in this POC—only expose the port on networks you trust, or put a reverse proxy / firewall in front of it.
 
 ## Data and directories
 

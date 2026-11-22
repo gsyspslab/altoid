@@ -29,8 +29,7 @@ public final class WebServer implements AutoCloseable {
         server.addConnector(connector);
         ServletContextHandler api = new ServletContextHandler(ServletContextHandler.NO_SESSIONS);
         api.setContextPath("/api");
-        api.addServlet(new ServletHolder(
-                new ApiServlet(store, config.monitor.ui, config.monitor.snapshot, sdk)), "/*");
+        api.addServlet(new ServletHolder(new ApiServlet(store, config, sdk)), "/*");
         if (auditProcessor != null) {
             ServletHolder holder = new ServletHolder(new AuditImportServlet(auditProcessor));
             holder.getRegistration().setMultipartConfig(new MultipartConfigElement(
@@ -57,7 +56,11 @@ public final class WebServer implements AutoCloseable {
     }
 
     public String url(MonitorConfig.HttpConfig http) {
-        return "http://" + http.host + ":" + http.port + "/";
+        String host = http.host != null ? http.host.trim() : "127.0.0.1";
+        if ("0.0.0.0".equals(host) || "::".equals(host) || "*".equals(host)) {
+            return "http://<host-ip>:" + http.port + "/ (all interfaces)";
+        }
+        return "http://" + host + ":" + http.port + "/";
     }
 
     public void join() throws InterruptedException {

@@ -48,6 +48,9 @@ public final class DeltaChangeExtractor {
             }
             String newRaw = e.getValue();
             String oldRaw = priorProperties != null ? priorProperties.get(path) : null;
+            if (isSpuriousFolderChange(path, oldRaw, newRaw)) {
+                continue;
+            }
 
             if (operation == ChangeOperation.CREATE) {
                 if (newRaw == null || newRaw.isEmpty()) {
@@ -119,5 +122,29 @@ public final class DeltaChangeExtractor {
                 || p.equals("class")
                 || p.contains("configurationservice")
                 || p.endsWith("dbid") && path.equals("dbid");
+    }
+
+    /** Drop folderId flips between {@code 0} and a real DBID on non-folder updates. */
+    static boolean isSpuriousFolderChange(String path, String oldRaw, String newRaw) {
+        if (path == null) {
+            return false;
+        }
+        String p = path.toLowerCase();
+        if (!p.equals("folderid") && !p.equals("folder")) {
+            return false;
+        }
+        boolean oldZero = isZeroish(oldRaw);
+        boolean newZero = isZeroish(newRaw);
+        return oldZero != newZero;
+    }
+
+    private static boolean isZeroish(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return true;
+        }
+        if ("0".equals(raw.trim())) {
+            return true;
+        }
+        return "#0".equals(raw.trim());
     }
 }

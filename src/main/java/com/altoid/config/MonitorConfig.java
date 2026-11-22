@@ -12,6 +12,12 @@ public final class MonitorConfig {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static final class MonitorRoot {
+        /**
+         * Logical environment label (e.g. {@code dev}, {@code lab}). Shown in the UI; each environment
+         * should use its own database and audit directories via {@link DatabaseConfig#path} and
+         * {@link AuditXmlConfig#dropDir}.
+         */
+        public String environment;
         public ConfigServerConfig configServer = new ConfigServerConfig();
         public HttpConfig http = new HttpConfig();
         public DatabaseConfig database = new DatabaseConfig();
