@@ -64,10 +64,16 @@ public final class CfgChangeFlattener {
             if (deltaObject && !slice && isFrameworkDeclaredGetter(method)) {
                 continue;
             }
+            if (deltaObject && "getName".equals(getter)) {
+                continue;
+            }
             Object value;
             try {
                 value = method.invoke(delta);
             } catch (ReflectiveOperationException ex) {
+                continue;
+            } catch (RuntimeException ex) {
+                // ConfigRuntimeException: property not present on this delta class
                 continue;
             }
             if (value == null) {
@@ -142,10 +148,15 @@ public final class CfgChangeFlattener {
                     || getter.startsWith("getDeleted") || getter.startsWith("getChanged")) {
                 continue;
             }
+            if ("getName".equals(getter)) {
+                continue;
+            }
             Object value;
             try {
                 value = method.invoke(cfgObject);
             } catch (ReflectiveOperationException ex) {
+                continue;
+            } catch (RuntimeException ex) {
                 continue;
             }
             if (value == null) {
