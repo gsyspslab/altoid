@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" data-default-theme="{{DEFAULT_THEME}}">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>altoid — Configuration Change Monitor</title>
+  <link rel="stylesheet" href="app.css"/>
+</head>
+<body>
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var def = root.getAttribute("data-default-theme") || "light";
+      var stored = null;
+      try {
+        stored = localStorage.getItem("altoid-theme");
+      } catch (e) { /* private mode */ }
+      var theme = stored || def;
+      var dark = theme === "dark";
+      document.body.classList.add(dark ? "theme-dark" : "theme-light");
+      root.setAttribute("data-initial-dark", dark ? "1" : "0");
+    })();
+  </script>
+  <header class="topbar">
+    <div class="brand">
+      <h1>altoid</h1>
+      <p class="subtitle">Configuration Change Monitor</p>
+    </div>
+    <label class="theme-toggle" title="Light / dark mode">
+      <input type="checkbox" id="themeSwitch" aria-label="Dark mode"/>
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <div id="statusBanner" class="status-banner hidden" role="alert"></div>
+
+  <section class="filters">
+    <input type="search" id="q" placeholder="Search object, user, type…"/>
+    <select id="operation">
+      <option value="">All operations</option>
+      <option value="CREATE">Create</option>
+      <option value="UPDATE">Update</option>
+      <option value="DELETE">Delete</option>
+    </select>
+    <select id="status">
+      <option value="">All statuses</option>
+      <option value="PROVISIONAL">Provisional</option>
+      <option value="CONFIRMED">Confirmed</option>
+      <option value="AUDIT_ONLY">Audit only</option>
+      <option value="UNCONFIRMED">Unconfirmed</option>
+    </select>
+    <button type="button" id="refreshBtn">Refresh</button>
+    <button type="button" id="importAuditBtn" class="btn-secondary">Import audit XML…</button>
+    <input type="file" id="auditFileInput" accept=".xml,text/xml" hidden/>
+    <span id="auditImportMsg" class="audit-import-msg" aria-live="polite"></span>
+  </section>
+
+  <main class="layout">
+    <div class="panel list-panel">
+      <table class="changes-table">
+        <thead>
+          <tr>
+            <th>Time (UTC)</th>
+            <th>Op</th>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Tenant</th>
+            <th>User</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="changesBody"></tbody>
+      </table>
+      <button type="button" id="loadMore" class="load-more hidden">Load more</button>
+    </div>
+    <aside class="panel detail-panel" id="detailPanel">
+      <p class="placeholder">Select a change to view details.</p>
+    </aside>
+  </main>
+
+  <footer id="activityConsole" class="activity-console" aria-label="Activity log">
+    <div class="activity-head">
+      <button type="button" id="activityToggle" class="activity-toggle" aria-expanded="true" aria-controls="activityLog">
+        Activity
+      </button>
+      <span id="activityHint" class="activity-hint">Live ingest and connection messages</span>
+      <button type="button" id="activityClear" class="activity-clear btn-ghost" title="Clear visible log">Clear</button>
+    </div>
+    <div id="activityLog" class="activity-log" role="log" aria-live="polite"></div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

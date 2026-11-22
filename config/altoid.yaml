@@ -1,0 +1,42 @@
+monitor:
+  configServer:
+    enabled: true
+    primary:
+      host: 192.168.2.194
+      port: 4050
+    backup: null
+    clientName: default
+    clientAppType: CFGSCE
+    user: default
+    tls: false
+    trackedTypes: ALL
+  http:
+    host: 127.0.0.1
+    port: 8080
+  ui:
+    # Starting theme for new browsers: light or dark (toggle choice is saved in the browser).
+    defaultTheme: dark
+  database:
+    path: data/altoid.db
+  reconcile:
+    matchToleranceSeconds: 10
+    graceMinutes: 15
+    backfillOverlapMinutes: 5
+  csTimeZone: UTC
+  snapshot:
+    enabled: false
+    # When true, on startup refresh snapshots only for objects already in the DB (not a full CS export).
+    onStartup: false
+  retentionDays: 400
+  masking:
+    keyPatterns:
+      - password
+      - passwd
+      - secret
+      - token
+      - key
+  auditXml:
+    enabled: true
+    # Place .xml exports in <dropDir>/incoming (or set dropDir to the incoming path directly).
+    dropDir: data/audit
+    pollSeconds: 60

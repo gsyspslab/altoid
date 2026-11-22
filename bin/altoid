@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+if ! command -v mvn >/dev/null 2>&1; then
+  echo "Maven (mvn) is required to run altoid." >&2
+  exit 1
+fi
+
+mvn -q -DskipTests compile dependency:copy-dependencies
+
+CP="$ROOT/target/classes"
+for j in "$ROOT"/libs/java-platform-sdk/lib/*.jar; do
+  CP="$CP:$j"
+done
+for j in "$ROOT"/target/dependency/*.jar; do
+  CP="$CP:$j"
+done
+
+CONFIG="${1:-config/altoid.yaml}"
+exec java -cp "$CP" com.altoid.AltoidMain "$CONFIG"

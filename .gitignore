@@ -1,0 +1,34 @@
+# Maven
+/target/
+
+# Runtime data (created automatically on first start; not committed)
+/data/
+*.db
+
+# Genesys Platform SDK (install under this path; not redistributed in git)
+/libs/
+
+# Local scratch / reference trees
+/tmp/
+
+# Machine-local developer notes (optional; keep spec and HANDOVER tracked)
+devnotes/local.md
+
+# Environment and secrets
+.env
+.env.*
+
+# Logs
+*.log
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.project
+.classpath
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
