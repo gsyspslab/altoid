@@ -10,9 +10,9 @@
 
 # Local scratch / reference trees
 /tmp/
-/devnotes/
+
 # Machine-local developer notes (optional; keep spec and HANDOVER tracked)
-devnotes/local.md
+/devnotes/
 
 # Environment and secrets
 .env
