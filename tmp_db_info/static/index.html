@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>cfg_hdb POC</title>
+  <link rel="stylesheet" href="/static/styles.css"/>
+</head>
+<body>
+  <header class="top">
+    <h1>Configuration DB history (cfg_hdb)</h1>
+    <p class="tagline">Read-only PostgreSQL — no SDK, no <code>dumpauditxml</code></p>
+    <div id="statusLine" class="status" aria-live="polite">Connecting…</div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" data-tab="changes">Changes</button>
+    <button type="button" class="tab" data-tab="explore">DB explore</button>
+  </nav>
+
+  <section id="panel-changes" class="panel active">
+    <form id="filterForm" class="filters">
+      <label>Object type
+        <input type="text" id="fObjectType" placeholder="CfgApplication" list="objectTypes"/>
+        <datalist id="objectTypes"></datalist>
+      </label>
+      <label>User
+        <input type="text" id="fUser" placeholder="default"/>
+      </label>
+      <label>Oper type
+        <select id="fOperType">
+          <option value="">Any</option>
+          <option value="3">3 — CREATE</option>
+          <option value="4">4 — UPDATE</option>
+          <option value="5">5 — DELETE</option>
+          <option value="6">6 — UPDATE (alt)</option>
+          <option value="8">8 — OTHER</option>
+        </select>
+      </label>
+      <label>Search
+        <input type="text" id="fSearch" placeholder="name, dbid, host…"/>
+      </label>
+      <button type="submit" class="btn">Apply</button>
+      <button type="button" id="refreshBtn" class="btn-secondary">Refresh</button>
+    </form>
+
+    <div class="split">
+      <div class="list-pane">
+        <table class="grid" id="eventsTable">
+          <thead>
+            <tr>
+              <th>Time (UTC)</th>
+              <th>Op</th>
+              <th>Type</th>
+              <th>DBID</th>
+              <th>Object</th>
+              <th>User</th>
+              <th>App</th>
+            </tr>
+          </thead>
+          <tbody id="eventsBody"></tbody>
+        </table>
+        <div class="pager" id="pager"></div>
+      </div>
+      <aside class="detail-pane" id="detailPane">
+        <p class="placeholder">Select a row to see property changes from <code>object_data</code>.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section id="panel-explore" class="panel">
+    <p class="hint">Whitelisted history tables on the config database. HCA tables may be empty.</p>
+    <div id="exploreTables" class="explore-grid"></div>
+    <pre id="explorePreview" class="preview"></pre>
+  </section>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
